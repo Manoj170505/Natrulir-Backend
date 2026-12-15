@@ -5,6 +5,9 @@ exports.getDashboardStats = async (req, res) => {
   try {
     const totalOrders = await prisma.order.count();
     const totalProducts = await prisma.product.count();
+    const totalCategories = await prisma.category.count();
+    const prioritizedCategories = await prisma.category.count({ where: { isPrioritized: true } });
+    const totalInsights = await prisma.insight.count();
 
     const orders = await prisma.order.findMany({
       orderBy: { createdAt: 'desc' }
@@ -47,6 +50,9 @@ exports.getDashboardStats = async (req, res) => {
         totalRevenue: parseFloat(totalRevenue.toFixed(2)),
         totalOrders,
         totalProducts,
+        totalCategories,
+        prioritizedCategories,
+        totalInsights,
         lowStockCount,
         totalStock,
         statusCounts,

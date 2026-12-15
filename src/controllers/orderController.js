@@ -1,4 +1,5 @@
 const prisma = require('../lib/prisma');
+const { getOrCreateDefaultSettings } = require('./settingsController');
 
 // Get all orders (Admin)
 exports.getAllOrders = async (req, res) => {
@@ -88,9 +89,15 @@ exports.createOrder = async (req, res) => {
       });
     }
 
-    // Calculate subtotal and total amount
-    const subtotal = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-    const totalAmount = Math.max(0, subtotal + parseFloat(shippingFee) - parseFloat(discount));
+    // Calculate subtotal and authoritative delivery fee from StoreSettings
+    const subtotal = items.reduce((sum, item) => sum + (parseFloat(item.price) * parseInt(item.quantity, 10)), 0);
+    const settings = await getOrCreateDefaultSettings();
+    const isFreeDelivery =
+      settings.deliveryCharge <= 0 ||
+      settings.freeDeliveryThreshold <= 0 ||
+      subtotal >= settings.freeDeliveryThreshold;
+    const appliedShippingFee = isFreeDelivery ? 0 : settings.deliveryCharge;
+    const totalAmount = Math.max(0, subtotal + appliedShippingFee - parseFloat(discount));
 
     // Generate readable random order number
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
@@ -111,7 +118,7 @@ exports.createOrder = async (req, res) => {
         paymentMethod: paymentMethod || 'Cash on Delivery',
         paymentStatus: paymentMethod === 'Cash on Delivery' ? 'Pending' : 'Paid',
         subtotal: parseFloat(subtotal.toFixed(2)),
-        shippingFee: parseFloat(shippingFee),
+        shippingFee: parseFloat(appliedShippingFee.toFixed(2)),
         discount: parseFloat(discount),
         totalAmount: parseFloat(totalAmount.toFixed(2)),
         items: items.map(item => ({

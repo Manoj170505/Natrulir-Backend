@@ -6,6 +6,10 @@ require('dotenv').config();
 const productRoutes = require('./routes/productRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const statsRoutes = require('./routes/statsRoutes');
+const categoryRoutes = require('./routes/categoryRoutes');
+const insightRoutes = require('./routes/insightRoutes');
+const settingsRoutes = require('./routes/settingsRoutes');
+const { ensureDefaultCategories } = require('./controllers/categoryController');
 const prisma = require('./lib/prisma');
 
 const app = express();
@@ -24,6 +28,9 @@ app.use(express.json());
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/stats', statsRoutes);
+app.use('/api/categories', categoryRoutes);
+app.use('/api/insights', insightRoutes);
+app.use('/api/settings', settingsRoutes);
 
 // Health check & Info
 app.get('/api/health', async (req, res) => {
@@ -67,4 +74,5 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`🚀 Natrulir Microgreens Backend Server running on http://localhost:${PORT}`);
+  ensureDefaultCategories();
 });
